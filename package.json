@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Document Intelligence monorepo (Next.js, NestJS, Python doc-engine, PostgreSQL/pgvector, Redis)",
+  "license": "Apache-2.0",
   "scripts": {
     "dev": "pnpm -r --parallel dev",
     "build": "pnpm -r build",

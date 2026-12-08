@@ -87,15 +87,21 @@ docker compose up -d --build
 cd services/doc-engine && uv run pytest -q
 
 # 2. NestJS API unit & e2e tests (9 suites, 34 passed)
-cd apps/api && npm test
+pnpm --filter api test
 
 # 3. Next.js Web unit tests & typecheck (5 files, 13 passed)
-cd apps/web && npm test && npx tsc --noEmit
+pnpm --filter web test && pnpm --filter web exec tsc --noEmit
 
 # 4. Playwright E2E against live 5-container Docker stack
 cd e2e && npx playwright test
 
 # 5. Quantitative benchmark evaluation (Local / Gemini)
-python3 benchmarks/run_eval.py --mode local --output benchmarks/results/eval_local.json
-python3 benchmarks/run_eval.py --mode gemini --output benchmarks/results/eval_gemini.json
+uv run --project services/doc-engine python benchmarks/run_eval.py --mode local --out benchmarks/results/eval_local.json
+uv run --project services/doc-engine python benchmarks/run_eval.py --mode gemini --out benchmarks/results/eval_gemini.json
 ```
+
+---
+
+## License
+
+Licensed under the **Apache License, Version 2.0**. See [LICENSE](LICENSE) for the full license text and [NOTICE](NOTICE) for attribution notices.

@@ -2,6 +2,7 @@
   "name": "@doc-intelligence/api",
   "version": "0.1.0",
   "description": "Document Intelligence NestJS 11 REST API",
+  "license": "Apache-2.0",
   "private": true,
   "scripts": {
     "build": "nest build",
