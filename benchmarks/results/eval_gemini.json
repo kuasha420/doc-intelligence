@@ -1,0 +1,266 @@
+{
+  "mode": "gemini",
+  "overall_document_success_rate": 1.0,
+  "non_corrupt_total": 38,
+  "non_corrupt_ok": 38,
+  "corrupted_graceful_failure_rate": 1.0,
+  "corrupted_total": 5,
+  "corrupted_graceful": 5,
+  "field_accuracy": {
+    "invoice_number": {
+      "exact_accuracy": 0.95,
+      "normalized_accuracy": 0.95,
+      "total": 60
+    },
+    "invoice_date": {
+      "exact_accuracy": 0.95,
+      "normalized_accuracy": 0.95,
+      "total": 60
+    },
+    "supplier_name": {
+      "exact_accuracy": 0.9333,
+      "normalized_accuracy": 0.95,
+      "total": 60
+    },
+    "customer_name": {
+      "exact_accuracy": 0.9167,
+      "normalized_accuracy": 0.9333,
+      "total": 60
+    },
+    "subtotal": {
+      "exact_accuracy": 0.95,
+      "normalized_accuracy": 0.95,
+      "total": 60
+    },
+    "tax": {
+      "exact_accuracy": 0.95,
+      "normalized_accuracy": 0.95,
+      "total": 60
+    },
+    "total": {
+      "exact_accuracy": 0.95,
+      "normalized_accuracy": 0.95,
+      "total": 60
+    },
+    "currency": {
+      "exact_accuracy": 0.95,
+      "normalized_accuracy": 0.95,
+      "total": 60
+    }
+  },
+  "line_items": {
+    "precision": 0.7347,
+    "recall": 0.6729,
+    "f1": 0.7024,
+    "tp": 72,
+    "fp": 26,
+    "fn": 35
+  },
+  "hallucination_rate": 0.0,
+  "null_fields_checked": 4,
+  "null_fields_hallucinated": 0,
+  "decision_triage": {
+    "accuracy": 0.0667,
+    "samples": 15,
+    "output_tokens_max": 0,
+    "mean_latency_ms": 514.68
+  },
+  "validation": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "tp": 3,
+    "fp": 0,
+    "fn": 0
+  },
+  "reconciliation": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "tp": 7,
+    "fp": 0,
+    "fn": 0,
+    "details": [
+      {
+        "id": "pair_pdf_pdf_01",
+        "mode": "PDF_VS_PDF",
+        "scenario": "exact_dup",
+        "expected_status": "matched",
+        "predicted_statuses": [
+          "EXACT_MATCH"
+        ]
+      },
+      {
+        "id": "pair_pdf_pdf_02",
+        "mode": "PDF_VS_PDF",
+        "scenario": "amended_total",
+        "expected_status": "mismatch",
+        "predicted_statuses": [
+          "AMOUNT_MISMATCH"
+        ]
+      },
+      {
+        "id": "pair_pdf_pdf_03",
+        "mode": "PDF_VS_PDF",
+        "scenario": "altered_tax",
+        "expected_status": "mismatch",
+        "predicted_statuses": [
+          "TAX_MISMATCH"
+        ]
+      },
+      {
+        "id": "pair_pdf_pdf_04",
+        "mode": "PDF_VS_PDF",
+        "scenario": "supplier_alias_dup",
+        "expected_status": "matched",
+        "predicted_statuses": [
+          "EXACT_MATCH"
+        ]
+      },
+      {
+        "id": "pair_pdf_pdf_05",
+        "mode": "PDF_VS_PDF",
+        "scenario": "date_and_amount_mismatch",
+        "expected_status": "mismatch",
+        "predicted_statuses": [
+          "AMOUNT_MISMATCH"
+        ]
+      },
+      {
+        "id": "pair_pdf_excel_01",
+        "mode": "PDF_VS_EXCEL",
+        "scenario": "matched",
+        "expected_status": "matched",
+        "predicted_statuses": [
+          "EXACT_MATCH"
+        ]
+      },
+      {
+        "id": "pair_pdf_excel_02",
+        "mode": "PDF_VS_EXCEL",
+        "scenario": "amount_mismatch",
+        "expected_status": "mismatch",
+        "predicted_statuses": [
+          "AMOUNT_MISMATCH"
+        ]
+      },
+      {
+        "id": "pair_pdf_excel_03",
+        "mode": "PDF_VS_EXCEL",
+        "scenario": "tax_mismatch",
+        "expected_status": "mismatch",
+        "predicted_statuses": [
+          "TAX_MISMATCH"
+        ]
+      },
+      {
+        "id": "pair_pdf_excel_04",
+        "mode": "PDF_VS_EXCEL",
+        "scenario": "missing_in_excel",
+        "expected_status": "missing_in_target",
+        "predicted_statuses": [
+          "MISSING_IN_TARGET",
+          "MISSING_IN_SOURCE"
+        ]
+      },
+      {
+        "id": "pair_pdf_excel_05",
+        "mode": "PDF_VS_EXCEL",
+        "scenario": "missing_in_pdf",
+        "expected_status": "missing_in_source",
+        "predicted_statuses": [
+          "MISSING_IN_TARGET",
+          "MISSING_IN_SOURCE"
+        ]
+      }
+    ]
+  },
+  "model_routing_counts": {
+    "gemini-4-hydrogen": 34,
+    "gemini-4-neon": 4
+  },
+  "embedding_check": {
+    "status": "ok",
+    "provider": "gemini",
+    "model": "gemini-embedding-2",
+    "reported_dimensions": 768,
+    "actual_dimensions": 768,
+    "dimensions_ok": true,
+    "vector_count": 1,
+    "latency_ms": 639.06
+  },
+  "latency_ms": {
+    "corrupted": {
+      "count": 5,
+      "mean_ms": 5.82,
+      "p50_ms": 2.53,
+      "p95_ms": 16.52
+    },
+    "digital_pdf": {
+      "count": 12,
+      "mean_ms": 5199.2,
+      "p50_ms": 4835.7,
+      "p95_ms": 6496.86
+    },
+    "digital_pdf_math_error": {
+      "count": 3,
+      "mean_ms": 4599.36,
+      "p50_ms": 4594.75,
+      "p95_ms": 4774.27
+    },
+    "digital_pdf_missing_fields": {
+      "count": 4,
+      "mean_ms": 4813.16,
+      "p50_ms": 4716.35,
+      "p95_ms": 5198.37
+    },
+    "scanned_jpg": {
+      "count": 4,
+      "mean_ms": 11560.88,
+      "p50_ms": 8796.92,
+      "p95_ms": 19358.12
+    },
+    "scanned_png": {
+      "count": 4,
+      "mean_ms": 29868.34,
+      "p50_ms": 18654.31,
+      "p95_ms": 65739.76
+    },
+    "scanned_tiff": {
+      "count": 3,
+      "mean_ms": 29304.64,
+      "p50_ms": 26536.98,
+      "p95_ms": 44768.61
+    },
+    "spreadsheet_csv": {
+      "count": 3,
+      "mean_ms": 15269.58,
+      "p50_ms": 15884.58,
+      "p95_ms": 16871.03
+    },
+    "spreadsheet_xls": {
+      "count": 2,
+      "mean_ms": 12408.61,
+      "p50_ms": 12408.61,
+      "p95_ms": 12751.45
+    },
+    "spreadsheet_xlsx": {
+      "count": 3,
+      "mean_ms": 17259.69,
+      "p50_ms": 18083.4,
+      "p95_ms": 18357.76
+    }
+  },
+  "stress_1000_pages": {
+    "status": "ok",
+    "mode": "gemini_15_page_decide_sample",
+    "pages_sampled": 15,
+    "total_time_s": 8.291,
+    "pages_per_sec": 1.81,
+    "mean_latency_ms": 551.79,
+    "p50_ms": 514.29,
+    "p95_ms": 852.44,
+    "output_tokens_max": 0,
+    "provider": "gemini-decision-1",
+    "model": "gemini-decision-1"
+  }
+}

@@ -1,0 +1,252 @@
+{
+  "mode": "PDF_VS_EXCEL",
+  "overall_document_success_rate": 1.0,
+  "non_corrupt_total": 38,
+  "non_corrupt_ok": 38,
+  "corrupted_graceful_failure_rate": 1.0,
+  "corrupted_total": 5,
+  "corrupted_graceful": 5,
+  "field_accuracy": {
+    "invoice_number": {
+      "exact_accuracy": 0.8833,
+      "normalized_accuracy": 0.8833,
+      "total": 60
+    },
+    "invoice_date": {
+      "exact_accuracy": 0.95,
+      "normalized_accuracy": 0.95,
+      "total": 60
+    },
+    "supplier_name": {
+      "exact_accuracy": 0.9,
+      "normalized_accuracy": 0.9167,
+      "total": 60
+    },
+    "customer_name": {
+      "exact_accuracy": 0.8667,
+      "normalized_accuracy": 0.8833,
+      "total": 60
+    },
+    "subtotal": {
+      "exact_accuracy": 0.95,
+      "normalized_accuracy": 0.95,
+      "total": 60
+    },
+    "tax": {
+      "exact_accuracy": 0.95,
+      "normalized_accuracy": 0.95,
+      "total": 60
+    },
+    "total": {
+      "exact_accuracy": 0.95,
+      "normalized_accuracy": 0.95,
+      "total": 60
+    },
+    "currency": {
+      "exact_accuracy": 0.9667,
+      "normalized_accuracy": 0.9667,
+      "total": 60
+    }
+  },
+  "line_items": {
+    "precision": 0.8228,
+    "recall": 0.6075,
+    "f1": 0.6989,
+    "tp": 65,
+    "fp": 14,
+    "fn": 42
+  },
+  "hallucination_rate": 0.0,
+  "null_fields_checked": 4,
+  "null_fields_hallucinated": 0,
+  "decision_triage": {
+    "accuracy": 1.0,
+    "samples": 15,
+    "output_tokens_max": 0,
+    "mean_latency_ms": 1.86
+  },
+  "validation": {
+    "precision": 0.2727,
+    "recall": 1.0,
+    "tp": 3,
+    "fp": 8,
+    "fn": 0
+  },
+  "reconciliation": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "tp": 7,
+    "fp": 0,
+    "fn": 0,
+    "details": [
+      {
+        "id": "pair_pdf_pdf_01",
+        "mode": "PDF_VS_PDF",
+        "scenario": "exact_dup",
+        "expected_status": "matched",
+        "predicted_statuses": [
+          "EXACT_MATCH"
+        ]
+      },
+      {
+        "id": "pair_pdf_pdf_02",
+        "mode": "PDF_VS_PDF",
+        "scenario": "amended_total",
+        "expected_status": "mismatch",
+        "predicted_statuses": [
+          "AMOUNT_MISMATCH"
+        ]
+      },
+      {
+        "id": "pair_pdf_pdf_03",
+        "mode": "PDF_VS_PDF",
+        "scenario": "altered_tax",
+        "expected_status": "mismatch",
+        "predicted_statuses": [
+          "TAX_MISMATCH"
+        ]
+      },
+      {
+        "id": "pair_pdf_pdf_04",
+        "mode": "PDF_VS_PDF",
+        "scenario": "supplier_alias_dup",
+        "expected_status": "matched",
+        "predicted_statuses": [
+          "EXACT_MATCH"
+        ]
+      },
+      {
+        "id": "pair_pdf_pdf_05",
+        "mode": "PDF_VS_PDF",
+        "scenario": "date_and_amount_mismatch",
+        "expected_status": "mismatch",
+        "predicted_statuses": [
+          "AMOUNT_MISMATCH"
+        ]
+      },
+      {
+        "id": "pair_pdf_excel_01",
+        "mode": "PDF_VS_EXCEL",
+        "scenario": "matched",
+        "expected_status": "matched",
+        "predicted_statuses": [
+          "EXACT_MATCH"
+        ]
+      },
+      {
+        "id": "pair_pdf_excel_02",
+        "mode": "PDF_VS_EXCEL",
+        "scenario": "amount_mismatch",
+        "expected_status": "mismatch",
+        "predicted_statuses": [
+          "AMOUNT_MISMATCH"
+        ]
+      },
+      {
+        "id": "pair_pdf_excel_03",
+        "mode": "PDF_VS_EXCEL",
+        "scenario": "tax_mismatch",
+        "expected_status": "mismatch",
+        "predicted_statuses": [
+          "TAX_MISMATCH"
+        ]
+      },
+      {
+        "id": "pair_pdf_excel_04",
+        "mode": "PDF_VS_EXCEL",
+        "scenario": "missing_in_excel",
+        "expected_status": "missing_in_target",
+        "predicted_statuses": [
+          "MISSING_IN_TARGET",
+          "MISSING_IN_SOURCE"
+        ]
+      },
+      {
+        "id": "pair_pdf_excel_05",
+        "mode": "PDF_VS_EXCEL",
+        "scenario": "missing_in_pdf",
+        "expected_status": "missing_in_source",
+        "predicted_statuses": [
+          "MISSING_IN_TARGET",
+          "MISSING_IN_SOURCE"
+        ]
+      }
+    ]
+  },
+  "model_routing_counts": {
+    "heuristic": 38
+  },
+  "embedding_check": {},
+  "latency_ms": {
+    "corrupted": {
+      "count": 5,
+      "mean_ms": 5.55,
+      "p50_ms": 1.86,
+      "p95_ms": 16.95
+    },
+    "digital_pdf": {
+      "count": 12,
+      "mean_ms": 9.28,
+      "p50_ms": 7.15,
+      "p95_ms": 19.13
+    },
+    "digital_pdf_math_error": {
+      "count": 3,
+      "mean_ms": 6.73,
+      "p50_ms": 6.93,
+      "p95_ms": 7.14
+    },
+    "digital_pdf_missing_fields": {
+      "count": 4,
+      "mean_ms": 6.86,
+      "p50_ms": 6.86,
+      "p95_ms": 7.15
+    },
+    "scanned_jpg": {
+      "count": 4,
+      "mean_ms": 1829.82,
+      "p50_ms": 1843.22,
+      "p95_ms": 1899.97
+    },
+    "scanned_png": {
+      "count": 4,
+      "mean_ms": 1789.22,
+      "p50_ms": 1765.89,
+      "p95_ms": 1967.61
+    },
+    "scanned_tiff": {
+      "count": 3,
+      "mean_ms": 4611.81,
+      "p50_ms": 4620.29,
+      "p95_ms": 4645.91
+    },
+    "spreadsheet_csv": {
+      "count": 3,
+      "mean_ms": 13.29,
+      "p50_ms": 6.23,
+      "p95_ms": 25.97
+    },
+    "spreadsheet_xls": {
+      "count": 2,
+      "mean_ms": 5.98,
+      "p50_ms": 5.98,
+      "p95_ms": 6.23
+    },
+    "spreadsheet_xlsx": {
+      "count": 3,
+      "mean_ms": 10.39,
+      "p50_ms": 10.05,
+      "p95_ms": 11.34
+    }
+  },
+  "stress_1000_pages": {
+    "status": "ok",
+    "total_time_s": 76.823,
+    "pages_per_sec": 13.02,
+    "peak_rss_mb": 1720.23,
+    "page_count": 1000,
+    "expected_invoice_count": 333,
+    "segmented_invoice_count": 333
+  }
+}
