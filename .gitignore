@@ -1,0 +1,35 @@
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Node / JS / TS
+node_modules/
+.next/
+dist/
+build/
+.turbo/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Storage & Datasets
+storage/
+benchmarks/dataset/
+
+# Test & Reports
+test-results/
+playwright-report/
+coverage/
+
+# Media (keep docs/walkthrough.mp4 tracked)
+*.mp4
+!docs/walkthrough.mp4
+
+# OS / IDE
+.DS_Store
+*.log
