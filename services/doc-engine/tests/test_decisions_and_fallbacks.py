@@ -334,7 +334,7 @@ def test_decide_endpoint_health_and_reconciliation_adjudication() -> None:
     health_resp = client.get("/health")
     assert health_resp.status_code == 200
     health_data = health_resp.json()
-    assert health_data["models"]["gemini_extraction"] == "gemini-3.8-flash"
+    assert health_data["models"]["gemini_extraction"] == "gemini-4-hydrogen"
     assert health_data["models"]["gemini_escalation"] == "gemini-4-neon"
     assert health_data["models"]["gemini_decision"] == "gemini-decision-1"
     assert health_data["models"]["gemini_embedding"] == "gemini-embedding-2"

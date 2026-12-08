@@ -38,7 +38,7 @@ describe('MetricsService', () => {
       } as never)
       .mockResolvedValueOnce({
         rows: [
-          { extraction_model: 'gemini-3.8-flash', count: '7' },
+          { extraction_model: 'gemini-4-hydrogen', count: '7' },
           { extraction_model: 'gemini-4-neon', count: '3' },
           { extraction_model: 'ollama', count: '1' },
           { extraction_model: 'heuristic', count: '1' },
@@ -76,7 +76,7 @@ describe('MetricsService', () => {
 
     expect(overview.model_routing).toEqual({
       by_extraction_model: {
-        'gemini-3.8-flash': 7,
+        'gemini-4-hydrogen': 7,
         'gemini-4-neon': 3,
         ollama: 1,
         heuristic: 1,
@@ -97,7 +97,7 @@ describe('MetricsService', () => {
       service: 'doc-engine',
       version: '0.1.0',
       models: {
-        gemini_extraction: 'gemini-3.8-flash',
+        gemini_extraction: 'gemini-4-hydrogen',
         gemini_escalation: 'gemini-4-neon',
         gemini_decision: 'gemini-decision-1',
       },
@@ -111,7 +111,7 @@ describe('MetricsService', () => {
 
     expect(health.status).toBe('ok');
     expect(health.checks.doc_engine.active_models).toEqual({
-      gemini_extraction: 'gemini-3.8-flash',
+      gemini_extraction: 'gemini-4-hydrogen',
       gemini_escalation: 'gemini-4-neon',
       gemini_decision: 'gemini-decision-1',
     });

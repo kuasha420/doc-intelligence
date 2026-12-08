@@ -117,7 +117,7 @@ async def test_gemini_provider_multimodal_vision_and_transient_retry() -> None:
     mock_client = MagicMock()
     mock_client.aio.models.generate_content = AsyncMock(side_effect=[Transient429Error("429"), ok_resp])
 
-    provider = GeminiProvider(api_key="fake-key", model_name="gemini-3.8-flash")
+    provider = GeminiProvider(api_key="fake-key", model_name="gemini-4-hydrogen")
     with patch("google.genai.Client", return_value=mock_client), patch("asyncio.sleep", new=AsyncMock()):
         payload = await provider.extract_invoice(pages, "Extract invoice")
 

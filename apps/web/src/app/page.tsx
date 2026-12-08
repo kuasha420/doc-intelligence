@@ -200,7 +200,7 @@ export default function MissionControlPage() {
             <Cpu className="h-4 w-4 text-[#0E7490]" />
           </div>
           <p className="mt-1 text-xs text-slate-600">
-            Distribution across primary (`gemini-3.8-flash`), escalated (`gemini-4-neon`), and fallback (`ollama` / `heuristic`) providers.
+            Distribution across primary (`gemini-4-hydrogen`), escalated (`gemini-4-neon`), and fallback (`ollama` / `heuristic`) providers.
           </p>
 
           <div className="mt-4 space-y-3">

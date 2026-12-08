@@ -127,7 +127,7 @@ def _is_transient_gemini_error(exc: Exception) -> bool:
 class GeminiProvider(BaseLLMProvider):
     provider_name = "gemini"
 
-    def __init__(self, api_key: str, model_name: str = "gemini-3.8-flash") -> None:
+    def __init__(self, api_key: str, model_name: str = "gemini-4-hydrogen") -> None:
         self.api_key = api_key
         self.model_name = model_name
 

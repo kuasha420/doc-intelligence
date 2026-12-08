@@ -323,7 +323,7 @@ describe('Document Intelligence API (e2e hermetic)', () => {
     mockDb.query
       .mockResolvedValueOnce({ rows: [{ status: 'completed', count: '3' }] })
       .mockResolvedValueOnce({
-        rows: [{ extraction_model: 'gemini-3.8-flash', count: '5' }],
+        rows: [{ extraction_model: 'gemini-4-hydrogen', count: '5' }],
       })
       .mockResolvedValueOnce({
         rows: [{ decision_provider: 'gemini-decision-1', count: '2' }],
@@ -347,7 +347,7 @@ describe('Document Intelligence API (e2e hermetic)', () => {
     expect(metricsRes.body.documents.total).toBe(3);
     expect(metricsRes.body.jobs.avg_duration_ms).toBe(420);
     expect(metricsRes.body.model_routing).toEqual({
-      by_extraction_model: { 'gemini-3.8-flash': 5 },
+      by_extraction_model: { 'gemini-4-hydrogen': 5 },
       escalations: 1,
       by_decision_provider: { 'gemini-decision-1': 2 },
     });

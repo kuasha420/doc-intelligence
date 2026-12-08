@@ -34,7 +34,7 @@ class Settings(BaseSettings):
 
     # LLM Extraction
     llm_provider: Literal["auto", "gemini", "openai", "ollama", "heuristic"] = "auto"
-    gemini_extraction_model: str = "gemini-3.8-flash"
+    gemini_extraction_model: str = "gemini-4-hydrogen"
     gemini_escalation_model: str = "gemini-4-neon"
     gemini_decision_model: str = "gemini-decision-1"
     gemini_api_key: str | None = None

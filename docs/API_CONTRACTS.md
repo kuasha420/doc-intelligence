@@ -25,7 +25,7 @@ Health and capability probe for `doc-engine`.
     "ocr": "auto"
   },
   "models": {
-    "gemini_extraction": "gemini-3.8-flash",
+    "gemini_extraction": "gemini-4-hydrogen",
     "gemini_escalation": "gemini-4-neon",
     "gemini_decision": "gemini-decision-1",
     "gemini_embedding": "gemini-embedding-2",
@@ -123,7 +123,7 @@ Extracts structured financial/invoice records from parsed pages using the config
 {
   "document_id": "550e8400-e29b-41d4-a716-446655440000",
   "extraction_provider": "gemini",
-  "extraction_model": "gemini-3.8-flash",
+  "extraction_model": "gemini-4-hydrogen",
   "prompt_version": "v1",
   "escalated": false,
   "decision_triage": {
@@ -136,7 +136,7 @@ Extracts structured financial/invoice records from parsed pages using the config
         "needs_manual_review": false,
         "triage_provider": "gemini-decision-1",
         "audit_provider": "gemini-decision-1",
-        "extraction_fallback_trail": ["gemini(gemini-3.8-flash):ok"]
+        "extraction_fallback_trail": ["gemini(gemini-4-hydrogen):ok"]
       }
     ]
   },
@@ -175,7 +175,7 @@ Extracts structured financial/invoice records from parsed pages using the config
       "decision_triage": {
         "pre_triage": {},
         "post_audit": {},
-        "extraction_fallback_trail": ["gemini(gemini-3.8-flash):ok"],
+        "extraction_fallback_trail": ["gemini(gemini-4-hydrogen):ok"],
         "escalated": false
       },
       "raw_extraction": {}
@@ -183,7 +183,7 @@ Extracts structured financial/invoice records from parsed pages using the config
   ]
 }
 ```
-Note: If pre-extraction triage yields `is_complex_or_degraded >= 0.65` or `ocr_confidence < 0.72`, `extraction_model` automatically escalates from `gemini-3.8-flash` to `gemini-4-neon` (`escalated: true`).
+Note: If pre-extraction triage yields `is_complex_or_degraded >= 0.65` or `ocr_confidence < 0.72`, `extraction_model` automatically escalates from `gemini-4-hydrogen` to `gemini-4-neon` (`escalated: true`).
 
 ---
 
