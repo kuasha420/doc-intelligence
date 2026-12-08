@@ -20,8 +20,22 @@ Health and capability probe for `doc-engine`.
   "version": "0.1.0",
   "providers": {
     "llm": "gemini",
-    "embedding": "gemini",
-    "ocr": "paddleocr"
+    "decision": "gemini-decision-1",
+    "embedding": "auto",
+    "ocr": "auto"
+  },
+  "models": {
+    "gemini_extraction": "gemini-3.8-flash",
+    "gemini_escalation": "gemini-4-neon",
+    "gemini_decision": "gemini-decision-1",
+    "gemini_embedding": "gemini-embedding-2",
+    "ollama_extraction": "qwen2.5vl:7b",
+    "ollama_decision": "gemma3:4b"
+  },
+  "fallback_chains": {
+    "llm": ["gemini", "ollama", "heuristic"],
+    "decision": ["gemini-decision-1", "ollama", "local-calibrated"],
+    "embedding": ["gemini-embedding-2", "fastembed"]
   }
 }
 ```
@@ -109,8 +123,23 @@ Extracts structured financial/invoice records from parsed pages using the config
 {
   "document_id": "550e8400-e29b-41d4-a716-446655440000",
   "extraction_provider": "gemini",
-  "extraction_model": "gemini-2.5-flash",
+  "extraction_model": "gemini-3.8-flash",
   "prompt_version": "v1",
+  "escalated": false,
+  "decision_triage": {
+    "escalated": false,
+    "packet_count": 1,
+    "packets": [
+      {
+        "record_index": 0,
+        "escalated": false,
+        "needs_manual_review": false,
+        "triage_provider": "gemini-decision-1",
+        "audit_provider": "gemini-decision-1",
+        "extraction_fallback_trail": ["gemini(gemini-3.8-flash):ok"]
+      }
+    ]
+  },
   "records": [
     {
       "record_index": 0,
@@ -142,11 +171,19 @@ Extracts structured financial/invoice records from parsed pages using the config
         "total": 0.99
       },
       "avg_confidence": 0.98,
+      "needs_manual_review": false,
+      "decision_triage": {
+        "pre_triage": {},
+        "post_audit": {},
+        "extraction_fallback_trail": ["gemini(gemini-3.8-flash):ok"],
+        "escalated": false
+      },
       "raw_extraction": {}
     }
   ]
 }
 ```
+Note: If pre-extraction triage yields `is_complex_or_degraded >= 0.65` or `ocr_confidence < 0.72`, `extraction_model` automatically escalates from `gemini-3.8-flash` to `gemini-4-neon` (`escalated: true`).
 
 ---
 
@@ -268,6 +305,18 @@ Compares source records (e.g., invoices) against target records (e.g., bank stat
   ]
 }
 ```
+For non-exact findings (`match_status != "EXACT_MATCH"`), `discrepancy_details` includes `decision_adjudication`:
+```json
+{
+  "same_supplier_entity": 0.91,
+  "discrepancy_root_cause": "amount_discrepancy",
+  "confidence": 0.88,
+  "provider": "gemini-decision-1",
+  "model": "gemini-decision-1",
+  "output_tokens": 0,
+  "fallback_trail": ["gemini-decision-1:ok"]
+}
+```
 
 ---
 
@@ -289,11 +338,60 @@ Generates 768-dimensional dense vectors for semantic search and pgvector indexin
 ```json
 {
   "provider": "gemini",
-  "model": "text-embedding-004",
+  "model": "gemini-embedding-2",
   "dimensions": 768,
   "embeddings": [
     [0.0123, -0.0456]
   ]
+}
+```
+
+---
+
+### 1.7 `POST /v1/decide`
+
+Runs calibrated Noul/Choice/Score classification via `DECISION_FALLBACK_CHAIN` (`gemini-decision-1` -> `ollama` -> `local-calibrated`) with zero generated output tokens on `gemini-decision-1`.
+
+**Request:**
+```json
+{
+  "task": "page_triage",
+  "input_text": "INVOICE #INV-1001 Supplier: Acme Supplies Ltd. Total: $1100.00",
+  "questions": {},
+  "context": {
+    "ocr_confidence": 0.98
+  }
+}
+```
+
+**Response `200 OK`:**
+```json
+{
+  "task": "page_triage",
+  "provider": "gemini-decision-1",
+  "model": "gemini-decision-1",
+  "output_tokens": 0,
+  "fallback_trail": ["gemini-decision-1:ok"],
+  "answers": {
+    "document_type": {
+      "type": "choice",
+      "choice": "invoice",
+      "probabilities": {
+        "invoice": 0.92,
+        "receipt": 0.05,
+        "ledger_table": 0.02,
+        "cover_or_blank": 0.01,
+        "unreadable": 0.0
+      },
+      "confidence": 0.92
+    },
+    "is_complex_or_degraded": {
+      "type": "noul",
+      "noul": 0.08,
+      "probabilities": {},
+      "confidence": 0.92
+    }
+  }
 }
 ```
 
