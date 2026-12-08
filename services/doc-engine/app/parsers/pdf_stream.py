@@ -189,11 +189,61 @@ def _extract_invoice_signal(text: str) -> tuple[str | None, bool]:
     return inv_num, (is_page_one or (has_header and inv_num is not None))
 
 
+def _split_spreadsheet_ledger_page(page: ExtractPageInput) -> list[InvoicePagePacket] | None:
+    """Split a spreadsheet page into one packet per ROW if it has >=2 distinct invoice ledger rows."""
+    lines = page.raw_text.splitlines()
+    if not any(ln.startswith("SHEET:") for ln in lines):
+        return None
+
+    header_lines = [ln for ln in lines if ln.startswith(("SHEET:", "TABLE_HEADERS:"))]
+    header_prefix = "\n".join(header_lines)
+    row_lines = [ln for ln in lines if ln.startswith("ROW: ")]
+    if len(row_lines) < 2:
+        return None
+
+    ledger_rows: list[str] = []
+    distinct_invs: set[str] = set()
+    for rline in row_lines:
+        kv: dict[str, str] = {}
+        for part in rline[5:].split(" | "):
+            if "=" in part:
+                k, v = part.split("=", 1)
+                kv[k.strip().lower()] = v.strip()
+        inv_num = kv.get("invoice_number", "").strip()
+        has_amt = bool(kv.get("total") or kv.get("amount"))
+        if inv_num and has_amt:
+            ledger_rows.append(rline)
+            distinct_invs.add(inv_num.upper())
+
+    if len(ledger_rows) >= 2 and len(distinct_invs) >= 2:
+        packets: list[InvoicePagePacket] = []
+        for rline in ledger_rows:
+            row_text = f"{header_prefix}\n{rline}" if header_prefix else rline
+            packets.append(
+                InvoicePagePacket(
+                    page_start=page.page_number,
+                    page_end=page.page_number,
+                    sheet_name=page.sheet_name,
+                    pages=[
+                        ExtractPageInput(
+                            page_number=page.page_number,
+                            sheet_name=page.sheet_name,
+                            raw_text=row_text,
+                            ocr_confidence=page.ocr_confidence,
+                            image_base64=page.image_base64,
+                        )
+                    ],
+                )
+            )
+        return packets
+    return None
+
+
 def segment_invoice_pages(pages: list[ExtractPageInput]) -> list[InvoicePagePacket]:
     """Segment multi-page / multi-invoice bundles into contiguous invoice packets.
 
     Spreadsheet sheets (non-empty sheet_name) are each treated as their own packet
-    unless they share the same sheet_name.
+    unless they share the same sheet_name or contain >=2 distinct invoice ledger rows.
     """
     if not pages:
         return []
@@ -204,6 +254,23 @@ def segment_invoice_pages(pages: list[ExtractPageInput]) -> list[InvoicePagePack
     current_sheet: str = pages[0].sheet_name
 
     for page in pages:
+        ledger_packets = _split_spreadsheet_ledger_page(page)
+        if ledger_packets is not None:
+            if current_pages:
+                packets.append(
+                    InvoicePagePacket(
+                        page_start=current_pages[0].page_number,
+                        page_end=current_pages[-1].page_number,
+                        sheet_name=current_sheet,
+                        pages=current_pages,
+                    )
+                )
+                current_pages = []
+                current_inv_num = None
+            packets.extend(ledger_packets)
+            current_sheet = page.sheet_name
+            continue
+
         if page.sheet_name and page.sheet_name != current_sheet and current_pages:
             packets.append(
                 InvoicePagePacket(

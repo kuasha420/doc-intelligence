@@ -7,6 +7,7 @@ import json
 import logging
 import math
 import re
+import time
 from typing import Any
 
 import httpx
@@ -23,6 +24,18 @@ from app.schemas import (
 )
 
 logger = logging.getLogger(__name__)
+
+_OLLAMA_TIMEOUT = httpx.Timeout(connect=1.5, read=60.0, write=10.0, pool=1.5)
+_OLLAMA_BREAKER_TTL_SECONDS = 30.0
+_OLLAMA_UNAVAILABLE_UNTIL: float = 0.0
+
+
+def _is_transient_gemini_error(exc: Exception) -> bool:
+    code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+    if code in (429, 503):
+        return True
+    msg = str(exc)
+    return "429" in msg or "503" in msg or "RESOURCE_EXHAUSTED" in msg or "UNAVAILABLE" in msg
 
 _DOCUMENT_TYPE_CRITERIA: dict[str, str] = {
     "invoice": "Commercial invoice or bill requesting payment with line items or totals",
@@ -142,9 +155,12 @@ class GeminiDecisionProvider:
                 "instructions": spec.instructions,
             }
             if spec.type == "choice":
-                q_dict["criteria"] = (
-                    spec.criteria if isinstance(spec.criteria, dict) else {"yes": "Yes", "no": "No"}
-                )
+                if isinstance(spec.criteria, dict):
+                    q_dict["criteria"] = spec.criteria
+                elif isinstance(spec.criteria, list) and spec.criteria:
+                    q_dict["criteria"] = {str(k): str(k) for k in spec.criteria}
+                else:
+                    q_dict["criteria"] = {"yes": "Yes", "no": "No"}
             elif spec.type == "score":
                 q_dict["criteria"] = (
                     spec.criteria
@@ -165,11 +181,22 @@ class GeminiDecisionProvider:
             api_key=self.api_key,
             http_options={"api_version": "v1beta"},
         )
-        result = client.decisions.create(
-            model=self.model_name,
-            input=input_text,
-            questions=self._to_sdk_questions(questions),
-        )
+        sdk_questions = self._to_sdk_questions(questions)
+        max_retries = 2
+        result = None
+        for attempt in range(max_retries + 1):
+            try:
+                result = client.decisions.create(
+                    model=self.model_name,
+                    input=input_text,
+                    questions=sdk_questions,
+                )
+                break
+            except Exception as exc:
+                if attempt < max_retries and _is_transient_gemini_error(exc):
+                    time.sleep(0.5 * (2**attempt))
+                    continue
+                raise
         usage = getattr(result, "usage", None)
         output_tokens = int(getattr(usage, "output_tokens", 0) or 0)
         raw_answers = getattr(result, "answers", None) or {}
@@ -229,7 +256,12 @@ class OllamaDecisionProvider:
                     "required": ["type", "noul", "confidence"],
                 }
             elif spec.type == "choice":
-                choices = list(spec.criteria.keys()) if isinstance(spec.criteria, dict) else ["yes", "no"]
+                if isinstance(spec.criteria, dict):
+                    choices = list(spec.criteria.keys())
+                elif isinstance(spec.criteria, list) and spec.criteria:
+                    choices = [str(k) for k in spec.criteria]
+                else:
+                    choices = ["yes", "no"]
                 answer_props[key] = {
                     "type": "object",
                     "properties": {
@@ -335,44 +367,60 @@ class OllamaDecisionProvider:
         input_text: str,
         questions: dict[str, DecisionQuestionSpec],
     ) -> tuple[dict[str, DecisionAnswerItem], int]:
+        global _OLLAMA_UNAVAILABLE_UNTIL
+        if time.monotonic() < _OLLAMA_UNAVAILABLE_UNTIL:
+            raise httpx.ConnectError("Ollama circuit breaker open (unreachable)")
+
         schema = self._build_json_schema(questions)
-        with httpx.Client(timeout=30.0) as client:
-            resp = client.post(
-                f"{self.base_url}/api/chat",
-                json={
-                    "model": self.model_name,
-                    "stream": False,
-                    "format": schema,
-                    "options": {"temperature": 0.0},
-                    "messages": self._build_messages(input_text, questions),
-                },
-            )
-            resp.raise_for_status()
-            data = resp.json()
-            raw = data["message"]["content"]
-            return self._parse_response(raw, questions), 0
+        try:
+            with httpx.Client(timeout=_OLLAMA_TIMEOUT) as client:
+                resp = client.post(
+                    f"{self.base_url}/api/chat",
+                    json={
+                        "model": self.model_name,
+                        "stream": False,
+                        "format": schema,
+                        "options": {"temperature": 0.0},
+                        "messages": self._build_messages(input_text, questions),
+                    },
+                )
+                resp.raise_for_status()
+                data = resp.json()
+                raw = data["message"]["content"]
+                return self._parse_response(raw, questions), 0
+        except (httpx.ConnectError, httpx.ConnectTimeout):
+            _OLLAMA_UNAVAILABLE_UNTIL = time.monotonic() + _OLLAMA_BREAKER_TTL_SECONDS
+            raise
 
     async def decide_async(
         self,
         input_text: str,
         questions: dict[str, DecisionQuestionSpec],
     ) -> tuple[dict[str, DecisionAnswerItem], int]:
+        global _OLLAMA_UNAVAILABLE_UNTIL
+        if time.monotonic() < _OLLAMA_UNAVAILABLE_UNTIL:
+            raise httpx.ConnectError("Ollama circuit breaker open (unreachable)")
+
         schema = self._build_json_schema(questions)
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            resp = await client.post(
-                f"{self.base_url}/api/chat",
-                json={
-                    "model": self.model_name,
-                    "stream": False,
-                    "format": schema,
-                    "options": {"temperature": 0.0},
-                    "messages": self._build_messages(input_text, questions),
-                },
-            )
-            resp.raise_for_status()
-            data = resp.json()
-            raw = data["message"]["content"]
-            return self._parse_response(raw, questions), 0
+        try:
+            async with httpx.AsyncClient(timeout=_OLLAMA_TIMEOUT) as client:
+                resp = await client.post(
+                    f"{self.base_url}/api/chat",
+                    json={
+                        "model": self.model_name,
+                        "stream": False,
+                        "format": schema,
+                        "options": {"temperature": 0.0},
+                        "messages": self._build_messages(input_text, questions),
+                    },
+                )
+                resp.raise_for_status()
+                data = resp.json()
+                raw = data["message"]["content"]
+                return self._parse_response(raw, questions), 0
+        except (httpx.ConnectError, httpx.ConnectTimeout):
+            _OLLAMA_UNAVAILABLE_UNTIL = time.monotonic() + _OLLAMA_BREAKER_TTL_SECONDS
+            raise
 
 
 class LocalCalibratedDecisionProvider:
@@ -555,15 +603,72 @@ class LocalCalibratedDecisionProvider:
             else:
                 # Generic calibrated fallback for custom questions
                 if spec.type == "noul":
-                    p = _clamp_noul(0.5 + 0.3 * (sig["ocr_conf"] - 0.5))
+                    k_lower = key.lower()
+                    if k_lower == "needs_review" or any(
+                        tok in k_lower for tok in ("review", "risk", "escalat", "manual", "corrupt")
+                    ):
+                        risk_logit = (
+                            -2.1
+                            + (1.0 - sig["grounding_ratio"]) * 3.5
+                            + (0.75 - sig["ocr_conf"]) * 3.2
+                            + (1.8 if not sig["math_ok"] else -0.5)
+                            + sig["missing_fields"] * 0.7
+                            + (0.6 if sig["chars"] < 40 else 0.0)
+                            + (0.5 if not (sig["has_invoice_cue"] or sig["has_ledger_cue"] or sig["has_receipt_cue"]) else -0.3)
+                        )
+                        p = _clamp_noul(1.0 / (1.0 + math.exp(-risk_logit)))
+                    else:
+                        p = _clamp_noul(0.5 + 0.3 * (sig["ocr_conf"] - 0.5))
                     answers[key] = DecisionAnswerItem(
                         type="noul",
                         noul=p,
                         confidence=round(max(p, 1.0 - p), 4),
                     )
                 elif spec.type == "choice":
-                    choices = list(spec.criteria.keys()) if isinstance(spec.criteria, dict) else ["yes", "no"]
-                    raw = {c: (0.6 if idx == 0 else 0.4 / max(1, len(choices) - 1)) for idx, c in enumerate(choices)}
+                    if isinstance(spec.criteria, dict):
+                        choices = list(spec.criteria.keys())
+                    elif isinstance(spec.criteria, list) and spec.criteria:
+                        choices = [str(k) for k in spec.criteria]
+                    else:
+                        choices = ["yes", "no"]
+
+                    choice_set = {c.lower() for c in choices}
+                    if {"auto_approve", "manual_review", "escalate"}.issubset(choice_set):
+                        escalate_score = (
+                            0.78
+                            if (sig["ocr_conf"] < 0.72 or sig["degraded_prob"] >= 0.6 or sig["chars"] < 40)
+                            else 0.08
+                        )
+                        manual_score = (
+                            0.74
+                            if (
+                                escalate_score < 0.5
+                                and (
+                                    not sig["math_ok"]
+                                    or sig["missing_fields"] > 0
+                                    or sig["grounding_ratio"] < 0.85
+                                    or sig["ocr_conf"] < 0.88
+                                    or not (sig["has_invoice_cue"] or sig["has_ledger_cue"] or sig["has_receipt_cue"])
+                                )
+                            )
+                            else 0.14
+                        )
+                        auto_score = (
+                            0.82
+                            if (escalate_score < 0.5 and manual_score < 0.5)
+                            else 0.06
+                        )
+                        score_map = {
+                            "escalate": escalate_score,
+                            "manual_review": manual_score,
+                            "auto_approve": auto_score,
+                        }
+                        raw = {c: score_map.get(c.lower(), 0.05) for c in choices}
+                    else:
+                        raw = {
+                            c: (0.6 if idx == 0 else 0.4 / max(1, len(choices) - 1))
+                            for idx, c in enumerate(choices)
+                        }
                     probs = _normalize_probs(raw)
                     best = max(probs, key=lambda k: probs[k])
                     answers[key] = DecisionAnswerItem(
