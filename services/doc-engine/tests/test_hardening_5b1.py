@@ -19,9 +19,11 @@ from app.decisions.engine import (
 )
 from app.extraction.providers import (
     DeterministicHeuristicProvider,
+    FallbackExtractionRouter,
     GeminiFieldConfidences,
     GeminiInvoiceSchema,
     GeminiProvider,
+    LLMInvoicePayload,
     OllamaProvider,
 )
 from app.parsers.pdf_stream import segment_invoice_pages
@@ -256,3 +258,41 @@ def test_custom_choice_list_dict_and_needs_review_scoring() -> None:
         "manual_review",
         "escalate",
     ]
+
+
+
+async def test_fallback_router_503_failover_hydrogen_to_neon() -> None:
+    cfg = SimpleNamespace(
+        llm_provider="gemini",
+        llm_fallback_chain="gemini,ollama,heuristic",
+        gemini_api_key="fake-key",
+        gemini_extraction_model="gemini-4-hydrogen",
+        gemini_escalation_model="gemini-4-neon",
+        ollama_base_url="http://localhost:11434",
+        ollama_extraction_model="qwen2.5vl:7b",
+        openai_api_key="",
+        openai_model="gpt-4o-mini",
+        parsed_chain=lambda raw: [s.strip() for s in raw.split(",") if s.strip()],
+    )
+    neon_payload = LLMInvoicePayload(invoice_number="INV-NEON-503", total=999.0)
+    calls: list[str] = []
+
+    async def mock_extract_invoice(self, pages, system_prompt, model_override=None):
+        model = model_override or self.model_name
+        calls.append(model)
+        if model == "gemini-4-hydrogen":
+            raise RuntimeError("503 UNAVAILABLE: high demand")
+        return neon_payload
+
+    router = FallbackExtractionRouter(settings=cfg)
+    pages = [ExtractPageInput(page_number=1, raw_text="Invoice INV-NEON-503 Total 999.00", ocr_confidence=0.99)]
+
+    with patch.object(GeminiProvider, "extract_invoice", new=mock_extract_invoice):
+        payload, provider_name, model_name, trail = await router.extract_with_fallback(pages, "Extract invoice")
+
+    assert calls == ["gemini-4-hydrogen", "gemini-4-neon"]
+    assert payload.invoice_number == "INV-NEON-503"
+    assert provider_name == "gemini"
+    assert model_name == "gemini-4-neon"
+    assert any("503_failover" in step for step in trail)
+    assert "gemini(gemini-4-neon):ok(503_failover)" in trail

@@ -172,9 +172,9 @@ def run_evaluation(
     dataset_dir: Path,
     out_path: Path,
     skip_stress: bool = False,
-    mode: str = "local",
+    eval_mode: str = "local",
 ) -> dict[str, Any]:
-    _configure_mode_env(mode)
+    _configure_mode_env(eval_mode)
     gt_path = dataset_dir / "ground_truth.jsonl"
     if not gt_path.exists():
         raise FileNotFoundError(f"Ground truth manifest not found: {gt_path}")
@@ -204,15 +204,16 @@ def run_evaluation(
 
     stress_result: dict[str, Any] = {}
 
-    for entry in entries:
+    for idx, entry in enumerate(entries, start=1):
         cat = entry["category"]
+        print(f"[{idx}/{len(entries)}] {entry['id']} ({cat})", flush=True)
 
         # 1. Stress 1,000-page PDF (full in local mode; 15-page /v1/decide sample in gemini mode)
         if cat == "stress_pdf":
             if skip_stress:
                 continue
             fpath = dataset_dir / entry["relative_path"]
-            if mode == "gemini":
+            if eval_mode == "gemini":
                 t0 = time.perf_counter()
                 proc_resp = client.post(
                     "/v1/process-file",
@@ -290,6 +291,7 @@ def run_evaluation(
                 }
                 continue
 
+            assert eval_mode != "gemini", "stress_pdf in gemini eval_mode must only run 15-page /v1/decide sample"
             t0 = time.perf_counter()
             proc_resp = client.post(
                 "/v1/process-file",
@@ -349,7 +351,7 @@ def run_evaluation(
         if cat in ("pair_pdf_pdf", "pair_pdf_excel"):
             src_path = dataset_dir / entry["source_path"]
             tgt_path = dataset_dir / entry["target_path"]
-            mode = "PDF_VS_PDF" if cat == "pair_pdf_pdf" else "PDF_VS_EXCEL"
+            reconcile_mode = "PDF_VS_PDF" if cat == "pair_pdf_pdf" else "PDF_VS_EXCEL"
 
             def _extract_for_pair(p: Path, doc_id: str) -> list[dict[str, Any]]:
                 pr = client.post(
@@ -398,7 +400,7 @@ def run_evaluation(
             rec_resp = client.post(
                 "/v1/reconcile",
                 json={
-                    "mode": mode,
+                    "mode": reconcile_mode,
                     "source_records": _to_rec_input(src_recs, "src"),
                     "target_records": _to_rec_input(tgt_recs, "tgt"),
                 },
@@ -428,7 +430,7 @@ def run_evaluation(
 
             pair_details.append({
                 "id": entry["id"],
-                "mode": mode,
+                "mode": reconcile_mode,
                 "scenario": entry.get("scenario"),
                 "expected_status": expected_status,
                 "predicted_statuses": pred_statuses,
@@ -624,7 +626,7 @@ def run_evaluation(
     }
 
     embedding_check: dict[str, Any] = {}
-    if mode == "gemini":
+    if eval_mode == "gemini":
         t_emb = time.perf_counter()
         emb_resp = client.post(
             "/v1/embed",
@@ -660,7 +662,7 @@ def run_evaluation(
             }
 
     report = {
-        "mode": mode,
+        "mode": eval_mode,
         "overall_document_success_rate": round(non_corrupt_ok / non_corrupt_total, 4) if non_corrupt_total else 0.0,
         "non_corrupt_total": non_corrupt_total,
         "non_corrupt_ok": non_corrupt_ok,
@@ -753,19 +755,19 @@ def main() -> None:
 
     if args.mode == "local":
         local_out = results_dir / "eval_local.json"
-        report = run_evaluation(args.dataset_dir, local_out, skip_stress=args.skip_stress, mode="local")
+        report = run_evaluation(args.dataset_dir, local_out, skip_stress=args.skip_stress, eval_mode="local")
         if args.out.resolve() != local_out.resolve():
             args.out.write_text(json.dumps(report, indent=2), encoding="utf-8")
         print(json.dumps(_summary_dict(report), indent=2))
     elif args.mode == "gemini":
         gemini_out = results_dir / "eval_gemini.json"
-        report = run_evaluation(args.dataset_dir, gemini_out, skip_stress=args.skip_stress, mode="gemini")
+        report = run_evaluation(args.dataset_dir, gemini_out, skip_stress=args.skip_stress, eval_mode="gemini")
         print(json.dumps(_summary_dict(report), indent=2))
     else:
         local_out = results_dir / "eval_local.json"
         gemini_out = results_dir / "eval_gemini.json"
-        local_report = run_evaluation(args.dataset_dir, local_out, skip_stress=args.skip_stress, mode="local")
-        gemini_report = run_evaluation(args.dataset_dir, gemini_out, skip_stress=args.skip_stress, mode="gemini")
+        local_report = run_evaluation(args.dataset_dir, local_out, skip_stress=args.skip_stress, eval_mode="local")
+        gemini_report = run_evaluation(args.dataset_dir, gemini_out, skip_stress=args.skip_stress, eval_mode="gemini")
         merged = {
             "mode": "both",
             "local": local_report,

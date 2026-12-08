@@ -618,6 +618,18 @@ class FallbackExtractionRouter:
                 except Exception as exc:
                     logger.warning("GeminiProvider (%s) failed: %s", target_model, exc)
                     trail.append(f"gemini({target_model}):{type(exc).__name__}")
+                    escalation_model = self.cfg.gemini_escalation_model
+                    if escalation_model and target_model != escalation_model:
+                        try:
+                            esc_provider = GeminiProvider(api_key=self.cfg.gemini_api_key, model_name=escalation_model)
+                            payload = await esc_provider.extract_invoice(
+                                pages, system_prompt, model_override=escalation_model
+                            )
+                            trail.append(f"gemini({escalation_model}):ok(503_failover)")
+                            return payload, "gemini", escalation_model, trail
+                        except Exception as esc_exc:
+                            logger.warning("GeminiProvider escalation (%s) failed: %s", escalation_model, esc_exc)
+                            trail.append(f"gemini({escalation_model}):{type(esc_exc).__name__}")
 
             elif step == "openai":
                 if not self.cfg.openai_api_key:
